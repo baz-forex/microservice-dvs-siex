@@ -1,0 +1,10 @@
+nodeVersion: 26.12.1
+engineStrict: true
+packages:
+  - .
+overrides:
+  '@gs/utils': 0.1.1
+allowBuilds:
+  '@nestjs/core': true
+  '@scarf/scarf': true
+  esbuild: true
