@@ -1,7 +1,18 @@
-# Divisas Migration Template
+# `microservice-dvs-siex`
 
-Plantilla base para futuras migraciones de microservicios Divisas con NestJS,
-DDD y arquitectura hexagonal.
+Microservicio NestJS para la migración del módulo **SIEX de Portal Divisas**.
+Administra la configuración de campos restringidos con DDD y arquitectura
+hexagonal.
+
+## Estado actual
+
+- El bounded context `siex-restricted-fields` implementa consulta, modificación
+  y descarga XLSX de campos restringidos.
+- Las mutaciones requieren auditoría. El adaptador actual de Bitácora es
+  `fail-closed`: no realiza llamadas, no reintenta y rechaza la operación hasta
+  que se componga el contrato corporativo aprobado.
+- La paridad HTTP se verifica con fixtures sintéticos; no se deben usar datos
+  reales en pruebas, documentación o logs.
 
 ## Requisitos
 
@@ -12,6 +23,21 @@ DDD y arquitectura hexagonal.
 Las versiones están fijadas en `.nvmrc`, `.node-version`, `package.json` y
 `pnpm-workspace.yaml`.
 
+### Stack tecnológico
+
+| Categoría | Tecnología | Versión o uso |
+| --- | --- | --- |
+| Runtime | Node.js | `26.12.1` |
+| Lenguaje | TypeScript | `^5.7.2` |
+| Framework | NestJS | `^11.0.0` |
+| Servidor HTTP | Express mediante `@nestjs/platform-express` | `^11.0.0` |
+| Base de datos | MongoDB | Colección `SIEX.catCamposRestringidos` |
+| Driver de base de datos | `mongodb` | `^7.9.1` |
+| Validación | `class-validator` y `class-transformer` | Validación y transformación de DTOs |
+| Documentación API | `@nestjs/swagger` | `^11.0.0` |
+| Pruebas | Vitest y Supertest | Pruebas unitarias y HTTP |
+| Gestor de paquetes | pnpm | `12.5.1` |
+
 ## Configuración local
 
 ```bash
@@ -20,30 +46,26 @@ cp .env.example .env
 ./downloadeps.sh
 ```
 
-No uses `pnpm install` directamente: `downloadeps.sh` administra el acceso
-temporal al repositorio privado y limpia las credenciales al terminar.
+No uses `pnpm install` directamente. `downloadeps.sh` configura temporalmente
+el acceso a CodeArtifact y limpia las credenciales al terminar.
 
-## Estructura
+`MICROSERVICE_PORT` es obligatorio. Completa el resto de variables conforme al
+ambiente y al gestor corporativo de secretos; nunca agregues tokens, llaves,
+credenciales, URIs reales o PII a `.env`, fixtures o el repositorio.
 
-```text
-src/
-├── common/       # Adaptadores y componentes corporativos compartidos
-├── config/       # Configuración y validación de entorno
-├── modules/
-│   └── common/   # Composición de módulos compartidos
-└── main.ts       # Entrada de la aplicación
-```
+Variables relevantes:
 
-Una futura migración debe mantener la dirección:
+| Variable | Uso |
+| --- | --- |
+| `MICROSERVICE_PORT` | Puerto TCP del servicio. |
+| `MICROSERVICE_URL` | URL base publicada; por defecto usa `localhost` y el puerto configurado. |
+| `MICROSERVICE_PREFIX` / `MICROSERVICE_VERSION` | Prefijo y versión URI; por defecto `/api` y `1`. |
+| `SIEX_DATABASE_URI` / `SIEX_DATABASE_NAME` | Persistencia de SIEX. |
+| `SIEX_COLLECTION_NAME` | Colección de campos restringidos; por defecto `catCamposRestringidos`. |
+| `PROXY_HEADER_NAME` / `SECURITY_HEADER_NAME` | Nombres configurables de headers del proxy. |
+| `AWS_LOG_ENABLED` y variables `AWS_LOG_*` | Monitoreo y logging corporativo. |
 
-```text
-presentation -> application -> domain <- infrastructure
-```
-
-El dominio no debe importar NestJS, Express, bases de datos ni paquetes de
-infraestructura.
-
-## Comandos
+## Ejecución y validación
 
 ```bash
 pnpm lint
@@ -52,29 +74,121 @@ pnpm architecture
 pnpm build
 pnpm start
 pnpm start:dev
-pnpm smoke
+pnpm exec vitest run
 ```
 
-`pnpm smoke` usa `PORT` y `/health`. No interpreta el prefijo ni la versión
-configurados para el servicio.
+`lint` y `type-check` ejecutan la comprobación de TypeScript. `architecture`
+valida que las dependencias respeten las capas del dominio.
 
-## Seguridad
+El script `pnpm smoke` está declarado en `package.json` y usa `PORT` y
+`/health`, sin interpretar `MICROSERVICE_PREFIX` ni `MICROSERVICE_VERSION`.
+Actualmente requiere que exista `scripts/smoke.js` en el entorno de ejecución.
 
-- No registrar tokens, secretos, llaves, PII ni valores de headers sensibles.
-- Conservar `x-correlation-id`, `x-request-id` y `x-trace-id` para diagnóstico
-  cuando estén disponibles.
-- `CorporateProxyGuard` debe delegar la autenticación en `ProxyAuthGuard` de
+## API SIEX
+
+Con la configuración predeterminada, la ruta base es:
+
+```text
+/api/v1/api/siex/configuraciones/campos-restringidos
+```
+
+Todas las rutas están protegidas por el proxy corporativo. Las respuestas JSON
+usan el envelope `Portal-Divisas`; los errores no deben exponer detalles
+internos.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/` | Lista los campos restringidos activos. |
+| `GET` | `/reglas` | Lista las reglas disponibles. |
+| `GET` | `/:idCampo/:idRegla` | Consulta la restricción de un campo y regla. |
+| `PUT` | `/` | Agrega una restricción a uno o más campos. |
+| `DELETE` | `/` | Elimina una restricción de uno o más campos. |
+| `GET` | `/descarga` | Descarga `CamposRestringidosSIEX.xlsx`. |
+
+El cuerpo de `PUT` y `DELETE` contiene:
+
+```json
+{
+  "idsCampos": ["synthetic-field"],
+  "idRegla": "contiene",
+  "restriccion": "synthetic-value"
+}
+```
+
+Reglas válidas: `empiezaCon`, `terminaCon`, `contiene` e `igualA`. La descarga
+responde con `application/vnd.ms-excel`; las rutas JSON aplican el cifrado
+corporativo selectivo definido por SIEX.
+
+El servicio conserva, cuando están disponibles, `x-correlation-id`,
+`x-request-id` y `x-trace-id` para diagnóstico y métricas. Los nombres de los
+headers de autenticación son configurables y sus valores nunca deben
+registrarse.
+
+## Arquitectura
+
+```text
+src/
+├── common/                         # Componentes corporativos compartidos
+├── config/                         # Configuración y validación de entorno
+└── modules/
+    ├── common/                     # Composición de proxy, salud y criptografía
+    └── siex-restricted-fields/
+        ├── domain/                 # Entidades, reglas e invariantes
+        ├── application/            # Casos de uso y puertos
+        ├── infrastructure/         # MongoDB, mappers, auditoría y XLSX
+        └── presentation/           # Controller, DTOs, guards y cifrado
+```
+
+La dirección de dependencias es:
+
+```text
+presentation -> application -> domain <- infrastructure
+```
+
+El dominio no importa NestJS, Express, MongoDB, HTTP ni paquetes de
+infraestructura. Los controladores delegan en casos de uso y la infraestructura
+implementa los puertos definidos por las capas internas.
+
+## Seguridad y observabilidad
+
+- No registrar tokens, secretos, llaves, credenciales, PII ni cuerpos completos.
+- `CorporateProxyGuard` delega la autenticación en `ProxyAuthGuard` de
   `@gs/proxy`.
-- `UseDataEncryption` es independiente de la autenticación y recibe las clases
-  de request/response que defina cada bounded context.
+- La autenticación/autorización del proxy es independiente del cifrado de datos.
+- Las operaciones de auditoría son `audit-required`; no existe bypass local.
+- Las métricas de mutación incluyen duración, resultado, parcialidad y
+  duplicados, además de los identificadores de correlación disponibles.
 
-La descripción del patrón de autenticación está en
+Consulta el detalle de composición en
 [`docs/migration/proxy-auth-guard-spec-impl.md`](docs/migration/proxy-auth-guard-spec-impl.md).
 
-## OpenSpec
+## Pruebas
 
-Los cambios planificados viven en `openspec/changes/`. Para validar un cambio:
+Las suites de `tests/` cubren:
+
+- dominio e invariantes;
+- contrato HTTP y envelope;
+- composición de módulos;
+- seguridad, autenticación y cifrado;
+- persistencia y MongoDB local;
+- paridad contra el contrato Java/OpenAPI.
+
+Usa únicamente datos sintéticos y configura MongoDB local cuando ejecutes la
+prueba de integración correspondiente.
+
+## Documentación y OpenSpec
+
+- [Arquitectura DDD y hexagonal](docs/architecture.md)
+- [Patrón de autenticación y cifrado](docs/migration/proxy-auth-guard-spec-impl.md)
+- [Cambios OpenSpec](openspec/changes/)
+
+Para consultar o validar cambios planificados:
 
 ```bash
+openspec list --json
+openspec status --change "<change-name>"
 openspec validate "<change-name>" --type change --strict
 ```
+
+No archives un cambio hasta contar con la evidencia de pruebas, paridad,
+seguridad, datos y operación requerida por sus tareas.
