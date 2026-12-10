@@ -203,7 +203,7 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(JSON.stringify(internal.body)).not.toContain('synthetic persistence failure');
   });
 
-  it('generates and propagates a canonical correlation when no correlation header is provided', async () => {
+  it('generates an internal correlation without public headers when none is provided', async () => {
     const generated = await request(app.getHttpServer())
       .get('/api/v1/api/siex/configuraciones/campos-restringidos/reglas');
 

@@ -1,9 +1,11 @@
 import 'reflect-metadata';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Request } from 'express';
 import { createLoggerHttpConfig, sanitizeForLogging } from '../src/common/http-logger';
 import { HPROPAGATE_OPTIONS } from '../src/common/propagation';
 import { loadCorporateLogger, loadMonitoringModules } from '../src/common/corporate-logger';
 import { EnvironmentValidationError, validateEnv } from '../src/validate-env';
+import { getInternalCorrelationId } from '../src/common/correlation';
 
 describe('SIEX corporate observability', () => {
   const originalMonitoring = process.env.AWS_LOG_ENABLED;
@@ -61,6 +63,14 @@ describe('SIEX corporate observability', () => {
       query: '[REDACTED]',
       correlationId: 'internal-correlation',
     });
+  });
+
+  it('generates a safe synthetic correlation when request context is unavailable', () => {
+    const correlationId = getInternalCorrelationId({} as Request);
+
+    expect(correlationId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
   });
 
   it('keeps hpropagate restricted to approved tracing headers', () => {
