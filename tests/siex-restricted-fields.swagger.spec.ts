@@ -4,7 +4,6 @@ import { Test } from '@nestjs/testing';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ProxyAuthGuard } from '@gs/proxy';
 import { EncryptionInterceptorV2, KeysService } from '@gs/crypto';
-import { MetricsSink } from '../src/common/metrics';
 import { CorporateKeysGuard } from '../src/common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../src/common/data-encryption.interceptor';
 import {
@@ -32,7 +31,7 @@ describe('SIEX Swagger HTTP contract', () => {
     if (app) await app.close();
   });
 
-  it('documents configurable authentication and optional canonical traceability headers', async () => {
+  it('documents only configurable authentication headers', async () => {
     app = await createSwaggerApp();
     const document = SwaggerModule.createDocument(
       app,
@@ -72,9 +71,6 @@ describe('SIEX Swagger HTTP contract', () => {
     const expectedHeaders = [
       'synthetic-token-header',
       'synthetic-access-header',
-      'x-id-correlacion',
-      'x-id-solicitud',
-      'x-id-traza',
     ];
     const operations = Object.entries(document.paths)
       .filter(([path]) => path === SIEX_RESTRICTED_FIELDS_PATH || path.startsWith(`${SIEX_RESTRICTED_FIELDS_PATH}/`))
@@ -91,9 +87,9 @@ describe('SIEX Swagger HTTP contract', () => {
       ]);
       expect(operation.parameters).toEqual(
         expect.arrayContaining(expectedHeaders.map(name => expect.objectContaining({
-          in: 'header',
-          name,
-          required: name.startsWith('x-id-') ? false : true,
+           in: 'header',
+           name,
+           required: true,
         }))),
       );
       expect(operation.security).not.toEqual(
@@ -121,7 +117,6 @@ async function createSwaggerApp() {
       { provide: REMOVE_RESTRICTIONS, useValue: {} },
       { provide: EXPORT_RESTRICTED_FIELDS, useValue: {} },
       { provide: RESTRICTED_FIELDS_XLSX, useValue: {} },
-      { provide: MetricsSink, useValue: {} },
       { provide: ProxyAuthGuard, useValue: {} },
       { provide: KeysService, useValue: {} },
       { provide: EncryptionInterceptorV2, useValue: {} },

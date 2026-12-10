@@ -25,8 +25,7 @@ const JAVA_OPENAPI_BASELINE = {
   ],
   downloadMime: 'application/vnd.ms-excel',
   downloadFilename: 'CamposRestringidosSIEX.xlsx',
-  correlationHeader: 'x-id-correlacion',
-  traceabilityHeaders: ['x-id-correlacion', 'x-id-solicitud', 'x-id-traza'],
+  authenticationHeaders: ['token', 'x-id-acceso'],
 } as const;
 
 describe('SIEX Java/OpenAPI to NestJS parity characterization', () => {
@@ -57,15 +56,7 @@ describe('SIEX Java/OpenAPI to NestJS parity characterization', () => {
     expect(Reflect.getMetadata('swagger/apiSecurity', RestrictedFieldsController)).toEqual([
       { 'proxy-token': [], 'proxy-access': [] },
     ]);
-    expect(Reflect.getMetadata('swagger/apiHeaders', RestrictedFieldsController)).toEqual(
-      expect.arrayContaining(
-        JAVA_OPENAPI_BASELINE.traceabilityHeaders.map(name => expect.objectContaining({
-          name,
-          in: 'header',
-          required: false,
-        })),
-      ),
-    );
+    expect(Reflect.getMetadata('swagger/apiHeaders', RestrictedFieldsController)).toBeUndefined();
   });
 
   it('matches the allowed catalog, envelope shape and correlation semantics', () => {
@@ -89,12 +80,7 @@ describe('SIEX Java/OpenAPI to NestJS parity characterization', () => {
     };
 
     expect(normalizeForParity(nestEnvelope)).toEqual(normalizeForParity(javaEnvelope));
-    expect(JAVA_OPENAPI_BASELINE.correlationHeader).toBe('x-id-correlacion');
-    expect(JAVA_OPENAPI_BASELINE.traceabilityHeaders).toEqual([
-      'x-id-correlacion',
-      'x-id-solicitud',
-      'x-id-traza',
-    ]);
+    expect(JAVA_OPENAPI_BASELINE.authenticationHeaders).toEqual(['token', 'x-id-acceso']);
   });
 
   it('records the approved migration divergence explicitly', () => {

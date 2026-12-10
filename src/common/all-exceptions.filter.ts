@@ -3,6 +3,7 @@ import { HttpCustomException } from '@gs/errors';
 import type { Request, Response } from 'express';
 import { response } from './response';
 import { parseCorporateUnauthorizedError, sanitizePublicDetails } from './corporate-error';
+import { getInternalCorrelationId } from './correlation';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -10,7 +11,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const context = host.switchToHttp();
     const res = context.getResponse<Response>();
     const req = context.getRequest<Request>();
-    const folio = req.header('x-id-correlacion') || req.header('x-id-solicitud');
+    const folio = getInternalCorrelationId(req);
 
     if (exception instanceof HttpCustomException) {
       const status = exception.getStatus();

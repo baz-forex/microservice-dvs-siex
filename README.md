@@ -94,9 +94,10 @@ Con la configuración predeterminada, el servicio expone:
 | `GET` | `/api/v1/status` | `{ "mensaje": "Operación exitosa.", "folio": "...", "resultado": {} }` |
 
 `health` y `status` son endpoints públicos: no requieren `token` ni
-`x-id-acceso`. Ambos conservan `x-id-correlacion` y `x-id-solicitud` en la
-respuesta; si faltan, usan `x-id-solicitud` como fallback o generan un folio.
-Las respuestas exitosas no incluyen `codigo`.
+`x-id-acceso`. La correlación se genera internamente por solicitud y se usa para
+el folio, logs y auditoría; no se exige ni se emite como header HTTP. SIEX no
+expone ni persiste métricas y no agrega un backend de métricas de reemplazo. Las
+respuestas exitosas no incluyen `codigo`.
 
 Estas dos rutas son operativas y están separadas de las seis operaciones SIEX
 protegidas documentadas abajo. El smoke heredado usa `/health` y la variable
@@ -138,13 +139,10 @@ Reglas válidas: `empiezaCon`, `terminaCon`, `contiene` e `igualA`. La descarga
 responde con `application/vnd.ms-excel`; las rutas JSON aplican el cifrado
 corporativo selectivo definido por SIEX.
 
-La trazabilidad HTTP usa los headers opcionales `x-id-correlacion`,
-`x-id-solicitud` y `x-id-traza`. El servicio prioriza `x-id-correlacion`, usa
-`x-id-solicitud` como fallback y genera un folio cuando ambos están ausentes;
-las respuestas incluyen `x-id-correlacion` y `x-id-solicitud`. Estos headers
-son independientes de la autenticación: `token` y `x-id-acceso` son
-credenciales combinadas del proxy, con nombres configurables, y sus valores
-nunca deben registrarse.
+SIEX requiere únicamente los headers de autenticación configurados (por defecto
+`token` y `x-id-acceso`). La correlación es interna: los headers `x-id-*` de
+trazabilidad se ignoran y nunca se emiten en respuestas. Los valores de
+autenticación nunca deben registrarse.
 
 ## Arquitectura
 
@@ -174,12 +172,22 @@ implementa los puertos definidos por las capas internas.
 ## Seguridad y observabilidad
 
 - No registrar tokens, secretos, llaves, credenciales, PII ni cuerpos completos.
+- El logging HTTP conserva sólo método, ruta sin query, estado, duración y
+  correlación interna; la redacción aplica antes de consola, monitoreo y
+  archivos temporales.
+- `AWS_LOG_ENABLED=false` conserva logging local seguro y no inicia el ciclo de
+  monitoreo; con monitoreo habilitado, la configuración exige las variables
+  corporativas y un directorio temporal escribible.
+- `hpropagate` está preparado para futuras llamadas externas con una allowlist
+  de tracing aprobada, sin emitir headers de correlación ni propagar
+  credenciales. Bitácora permanece fuera de este cambio.
 - `CorporateProxyGuard` delega la autenticación en `ProxyAuthGuard` de
   `@gs/proxy`.
 - La autenticación/autorización del proxy es independiente del cifrado de datos.
 - Las operaciones de auditoría son `audit-required`; no existe bypass local.
-- Las métricas de mutación incluyen duración, resultado, parcialidad y
-  duplicados, además de los identificadores de correlación disponibles.
+- SIEX no expone ni persiste métricas, ni ofrece dashboards, endpoints o
+  exportadores de métricas. La observabilidad operativa disponible permanece en
+  los logs corporativos sanitizados y la correlación interna.
 
 Consulta el detalle de composición en
 [`docs/migration/proxy-auth-guard-spec-impl.md`](docs/migration/proxy-auth-guard-spec-impl.md).

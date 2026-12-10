@@ -1,18 +1,14 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
-import correlator from 'express-correlation-id';
 import type { Request } from 'express';
-import { randomUUID } from 'node:crypto';
 import { map, Observable } from 'rxjs';
 import { response, type ApiResponse } from './response';
+import { getInternalCorrelationId } from './correlation';
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request>();
-    const correlationId = request.header('x-id-correlacion')
-      || request.header('x-id-solicitud')
-      || correlator.getId()
-      || randomUUID();
+    const correlationId = getInternalCorrelationId(request);
 
     return next.handle().pipe(
       map((data: unknown) => {

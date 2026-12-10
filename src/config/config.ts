@@ -21,6 +21,7 @@ export interface AppConfig {
   siexCollectionName: string;
   logLevel: string;
   monitoringEnabled: boolean;
+  hpropagateEnabled: boolean;
   serializer: ClassTransformOptions;
 }
 
@@ -91,6 +92,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     siexCollectionName,
     logLevel: env.LOG_LEVEL || 'info',
     monitoringEnabled: env.AWS_LOG_ENABLED !== 'false',
+    hpropagateEnabled: env.HPROPAGATE_ENABLED !== 'false',
     serializer
   };
 }

@@ -17,7 +17,6 @@ import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
 import { correlationMiddleware } from '../src/common/correlation';
 import { CorporateKeysGuard } from '../src/common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../src/common/data-encryption.interceptor';
-import { MetricsSink } from '../src/common/metrics';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { createValidationException } from '../src/common/validation';
 import {
@@ -27,6 +26,7 @@ import {
   ListRestrictionRulesUseCase,
   ListRestrictedFieldsUseCase,
   RemoveRestrictionsUseCase,
+  type AuditEntry,
   type AuditPort,
   type RestrictedFieldsRepository,
   type RestrictedFieldExport,
@@ -56,13 +56,13 @@ describe('SIEX restricted fields HTTP contract', () => {
   let app: Awaited<ReturnType<typeof createTestApp>>;
   let repository: HttpRepository;
   let proxy: ProxyDouble;
-  let metrics: MetricsSink;
+  let auditedEntries: AuditEntry[];
 
   beforeEach(async () => {
     repository = new HttpRepository();
     proxy = new ProxyDouble();
-    metrics = new MetricsSink();
-    app = await createTestApp(repository, proxy, metrics);
+    auditedEntries = [];
+    app = await createTestApp(repository, proxy, entry => auditedEntries.push(entry));
   });
 
   afterEach(async () => {
@@ -75,13 +75,14 @@ describe('SIEX restricted fields HTTP contract', () => {
       .set('x-id-correlacion', 'synthetic-correlation');
 
     expect(list.status).toBe(200);
-    expect(list.headers['x-id-correlacion']).toBe('synthetic-correlation');
-    expect(list.headers['x-id-solicitud']).toBe('synthetic-correlation');
+    expect(list.headers['x-id-correlacion']).toBeUndefined();
+    expect(list.headers['x-id-solicitud']).toBeUndefined();
+    expect(list.body.folio).not.toBe('synthetic-correlation');
     expect(list.headers['x-correlation-id']).toBeUndefined();
     expect(list.headers['x-request-id']).toBeUndefined();
     expect(list.body).toMatchObject({
       mensaje: 'Operación exitosa.',
-      folio: 'synthetic-correlation',
+       folio: expect.any(String),
       resultado: [{
         id: Buffer.from('cipher:synthetic-field').toString('base64'),
         descripcion: Buffer.from('cipher:Synthetic field').toString('base64'),
@@ -130,9 +131,9 @@ describe('SIEX restricted fields HTTP contract', () => {
         restriccion: 'synthetic-ciphertext',
       });
     expect(added.status).toBe(200);
-    expect(added.headers['x-id-correlacion']).toBe('synthetic-request');
-    expect(added.headers['x-id-solicitud']).toBe('synthetic-request');
-    expect(added.body.folio).toBe('synthetic-request');
+    expect(added.headers['x-id-correlacion']).toBeUndefined();
+    expect(added.headers['x-id-solicitud']).toBeUndefined();
+    expect(added.body.folio).not.toBe('synthetic-request');
 
     const removed = await request(app.getHttpServer())
       .delete('/api/v1/api/siex/configuraciones/campos-restringidos')
@@ -142,14 +143,10 @@ describe('SIEX restricted fields HTTP contract', () => {
         restriccion: 'synthetic-ciphertext',
       });
     expect(removed.status).toBe(200);
-    expect(metrics.snapshot()).toContainEqual(expect.objectContaining({
-      operation: 'PUT /api/v1/api/siex/configuraciones/campos-restringidos',
-      outcome: 'success',
-      partial: false,
-      duplicateCount: 0,
-      requestId: 'synthetic-request',
-      correlationId: 'synthetic-request',
-      traceId: 'synthetic-trace',
+    expect(auditedEntries).toContainEqual(expect.objectContaining({
+      action: 'REGISTRAR',
+      fieldId: 'synthetic-field',
+      correlationId: expect.any(String),
     }));
 
     const download = await request(app.getHttpServer())
@@ -204,13 +201,13 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(JSON.stringify(internal.body)).not.toContain('synthetic persistence failure');
   });
 
-  it('generates and propagates a canonical correlation when no correlation header is provided', async () => {
+  it('generates an internal correlation without public headers when none is provided', async () => {
     const generated = await request(app.getHttpServer())
       .get('/api/v1/api/siex/configuraciones/campos-restringidos/reglas');
 
     expect(generated.status).toBe(200);
-    expect(generated.body.folio).toEqual(generated.headers['x-id-correlacion']);
-    expect(generated.body.folio).toEqual(generated.headers['x-id-solicitud']);
+    expect(generated.headers['x-id-correlacion']).toBeUndefined();
+    expect(generated.headers['x-id-solicitud']).toBeUndefined();
     expect(generated.body.folio).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
@@ -228,8 +225,8 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(legacy.status).toBe(200);
     expect(legacy.body.folio).not.toBe('legacy-correlation');
     expect(legacy.body.folio).not.toBe('legacy-request');
-    expect(legacy.headers['x-id-correlacion']).toBe(legacy.body.folio);
-    expect(legacy.headers['x-id-solicitud']).toBe(legacy.body.folio);
+    expect(legacy.headers['x-id-correlacion']).toBeUndefined();
+    expect(legacy.headers['x-id-solicitud']).toBeUndefined();
     expect(legacy.headers['x-correlation-id']).toBeUndefined();
     expect(legacy.headers['x-request-id']).toBeUndefined();
     expect(legacy.headers['x-trace-id']).toBeUndefined();
@@ -250,7 +247,7 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(repository.mutationCalls).toBe(0);
   });
 
-  it('reports duplicate and partial mutation metrics without hiding field results', async () => {
+  it('reports duplicate and partial mutation results without hiding field results', async () => {
     const partial = await request(app.getHttpServer())
       .put('/api/v1/api/siex/configuraciones/campos-restringidos')
       .send({
@@ -262,11 +259,6 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(partial.status).toBe(400);
     expect(partial.body.codigo).toBe('400.Portal-Divisas-Configuraciones-Siex.400400');
     expect(partial.body.detalles).toContain('synthetic-duplicate: duplicate');
-    expect(metrics.snapshot()).toContainEqual(expect.objectContaining({
-      outcome: 'error',
-      partial: true,
-      duplicateCount: 1,
-    }));
   });
 
   it('distinguishes missing credentials from insufficient authorization', async () => {
@@ -305,14 +297,16 @@ describe('SIEX restricted fields HTTP contract', () => {
 async function createTestApp(
   repository: HttpRepository,
   proxy: ProxyDouble,
-  metrics: MetricsSink,
+  recordAudit: (entry: AuditEntry) => void,
 ) {
   const list = new ListRestrictedFieldsUseCase(repository);
   const rules = new ListRestrictionRulesUseCase();
   const get = new GetFieldRestrictionsUseCase(repository);
   const audit: AuditPort = {
     async assertReady() {},
-    async record() {},
+    async record(entry) {
+      recordAudit(entry);
+    },
   };
   const add = new AddRestrictionsUseCase(repository, audit);
   const remove = new RemoveRestrictionsUseCase(repository, audit);
@@ -359,7 +353,6 @@ async function createTestApp(
         useClass: CorporateKeysGuard,
       },
       { provide: DataEncryptionInterceptor, useClass: DataEncryptionInterceptor },
-      { provide: MetricsSink, useValue: metrics },
     ],
   }).compile();
 
