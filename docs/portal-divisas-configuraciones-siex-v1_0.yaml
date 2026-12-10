@@ -47,25 +47,6 @@ parameters:
     required: true
     type: string
     description: Identificador de acceso requerido por el proxy corporativo.
-  XIdCorrelacion:
-    name: x-id-correlacion
-    in: header
-    required: false
-    type: string
-    description: Identificador de correlación de la solicitud.
-  XIdSolicitud:
-    name: x-id-solicitud
-    in: header
-    required: false
-    type: string
-    description: Identificador de solicitud usado como fallback de correlación.
-  XIdTraza:
-    name: x-id-traza
-    in: header
-    required: false
-    type: string
-    description: Identificador de traza para diagnóstico y métricas.
-
 paths:
   /health:
     get:
@@ -73,12 +54,8 @@ paths:
         - Operación
       summary: Verifica la disponibilidad del microservicio
       description: |-
-        Endpoint operativo público. No requiere token ni x-id-acceso; la
-        trazabilidad se conserva mediante los headers canónicos opcionales.
-      parameters:
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+        Endpoint operativo público. No requiere token ni x-id-acceso. La
+        correlación y el folio se generan internamente.
       responses:
         '200':
           description: Servicio disponible.
@@ -92,12 +69,8 @@ paths:
         - Operación
       summary: Verifica el estatus del microservicio
       description: |-
-        Endpoint operativo público. No requiere token ni x-id-acceso; la
-        trazabilidad se conserva mediante los headers canónicos opcionales.
-      parameters:
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+        Endpoint operativo público. No requiere token ni x-id-acceso. La
+        correlación y el folio se generan internamente.
       responses:
         '200':
           description: Estatus disponible.
@@ -112,11 +85,8 @@ paths:
       summary: Devuelve los campos restringidos activos
       description: Devuelve los identificadores y descripciones de los campos restringidos activos.
       parameters:
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       responses:
         '200':
           description: Operación exitosa.
@@ -154,11 +124,8 @@ paths:
           required: true
           schema:
             $ref: '#/definitions/ModifyRestrictionsDTO'
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       responses:
         '200':
           description: Operación exitosa.
@@ -200,11 +167,8 @@ paths:
           required: true
           schema:
             $ref: '#/definitions/ModifyRestrictionsDTO'
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       responses:
         '200':
           description: Operación exitosa.
@@ -241,11 +205,8 @@ paths:
       summary: Descarga la configuración de campos restringidos
       description: Descarga la configuración activa en formato XLSX.
       parameters:
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       produces:
         - application/vnd.ms-excel
       responses:
@@ -283,11 +244,8 @@ paths:
       summary: Devuelve las reglas de campos restringidos
       description: Devuelve el catálogo de reglas disponibles para las restricciones.
       parameters:
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       responses:
         '200':
           description: Operación exitosa.
@@ -330,11 +288,8 @@ paths:
             - terminaCon
             - contiene
             - igualA
-        - $ref: '#/parameters/ProxyTokenHeader'
-        - $ref: '#/parameters/ProxyAccessHeader'
-        - $ref: '#/parameters/XIdCorrelacion'
-        - $ref: '#/parameters/XIdSolicitud'
-        - $ref: '#/parameters/XIdTraza'
+         - $ref: '#/parameters/ProxyTokenHeader'
+         - $ref: '#/parameters/ProxyAccessHeader'
       responses:
         '200':
           description: Operación exitosa.

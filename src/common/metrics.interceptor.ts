@@ -2,6 +2,7 @@ import { CallHandler, ExecutionContext, Inject, Injectable, NestInterceptor } fr
 import type { Request } from 'express';
 import { Observable, tap } from 'rxjs';
 import { MetricsSink } from './metrics';
+import { getInternalCorrelationId } from './correlation';
 
 @Injectable()
 export class MetricsInterceptor implements NestInterceptor {
@@ -15,14 +16,9 @@ export class MetricsInterceptor implements NestInterceptor {
         operation: `${request.method} ${request.route?.path || request.path}`,
         status: res.statusCode,
         durationMs: performance.now() - started,
-        outcome
+        outcome,
+        correlationId: getInternalCorrelationId(request),
       } as Parameters<MetricsSink['record']>[0];
-      const requestId = request.header('x-id-solicitud');
-      const correlationId = request.header('x-id-correlacion');
-      const traceId = request.header('x-id-traza');
-      if (requestId) value.requestId = requestId;
-      if (correlationId) value.correlationId = correlationId;
-      if (traceId) value.traceId = traceId;
       this.metrics.record(value);
     };
     return next.handle().pipe(tap({ next: () => metric(res.statusCode >= 500 ? 'error' : 'success'), error: () => metric(res.statusCode === 504 ? 'timeout' : 'error') }));

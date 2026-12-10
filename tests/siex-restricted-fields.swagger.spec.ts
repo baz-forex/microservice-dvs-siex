@@ -32,7 +32,7 @@ describe('SIEX Swagger HTTP contract', () => {
     if (app) await app.close();
   });
 
-  it('documents configurable authentication and optional canonical traceability headers', async () => {
+  it('documents only configurable authentication headers', async () => {
     app = await createSwaggerApp();
     const document = SwaggerModule.createDocument(
       app,
@@ -72,9 +72,6 @@ describe('SIEX Swagger HTTP contract', () => {
     const expectedHeaders = [
       'synthetic-token-header',
       'synthetic-access-header',
-      'x-id-correlacion',
-      'x-id-solicitud',
-      'x-id-traza',
     ];
     const operations = Object.entries(document.paths)
       .filter(([path]) => path === SIEX_RESTRICTED_FIELDS_PATH || path.startsWith(`${SIEX_RESTRICTED_FIELDS_PATH}/`))
@@ -91,9 +88,9 @@ describe('SIEX Swagger HTTP contract', () => {
       ]);
       expect(operation.parameters).toEqual(
         expect.arrayContaining(expectedHeaders.map(name => expect.objectContaining({
-          in: 'header',
-          name,
-          required: name.startsWith('x-id-') ? false : true,
+           in: 'header',
+           name,
+           required: true,
         }))),
       );
       expect(operation.security).not.toEqual(

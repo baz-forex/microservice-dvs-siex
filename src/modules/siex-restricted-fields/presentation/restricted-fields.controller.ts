@@ -49,6 +49,7 @@ import { CorporateProxyGuard } from './corporate-proxy.guard';
 import { FieldRuleParamsDto, ModifyRestrictionsDto } from './dto';
 import { UseDataEncryption } from '../../../common/data-encryption.decorator';
 import { SiexRequestEncryption, SiexResponseEncryption } from './siex-encryption.dto';
+import { getInternalCorrelationId } from '../../../common/correlation';
 
 const BASE_PATH = 'api/siex/configuraciones/campos-restringidos';
 
@@ -56,23 +57,6 @@ const BASE_PATH = 'api/siex/configuraciones/campos-restringidos';
 @UseGuards(CorporateProxyGuard)
 @ApiTags('SIEX/Configuraciones')
 @ApiSecurity({ 'proxy-token': [], 'proxy-access': [] })
-@ApiHeaders([
-  {
-    name: 'x-id-correlacion',
-    required: false,
-    description: 'Identificador de correlación de la solicitud.',
-  },
-  {
-    name: 'x-id-solicitud',
-    required: false,
-    description: 'Identificador de solicitud usado como fallback de correlación.',
-  },
-  {
-    name: 'x-id-traza',
-    required: false,
-    description: 'Identificador de traza para diagnóstico y métricas.',
-  },
-])
 export class RestrictedFieldsController {
   constructor(
     @Inject(LIST_RESTRICTED_FIELDS)
@@ -164,14 +148,12 @@ export class RestrictedFieldsController {
       fieldIds: body.idsCampos,
       rule: body.idRegla,
       restriction: body.restriccion,
+      correlationId: getInternalCorrelationId(request),
     };
     const results = await useCase.execute(command);
     const duplicateCount = results.filter(result => result.status === 'duplicate').length;
     const partial = results.some(result => result.status !== 'updated')
       && results.some(result => result.status === 'updated');
-    const requestId = request.header('x-id-solicitud');
-    const correlationId = request.header('x-id-correlacion');
-    const traceId = request.header('x-id-traza');
     this.metrics.record({
       operation: `${request.method} ${request.path}`,
       status: results.every(result => result.status === 'updated') ? 200 : 400,
@@ -179,9 +161,7 @@ export class RestrictedFieldsController {
       outcome: results.every(result => result.status === 'updated') ? 'success' : 'error',
       partial,
       duplicateCount,
-      ...(requestId ? { requestId } : {}),
-      ...(correlationId ? { correlationId } : {}),
-      ...(traceId ? { traceId } : {}),
+      correlationId: getInternalCorrelationId(request),
     });
     const errors = results
       .filter(result => result.status !== 'updated')

@@ -44,6 +44,7 @@ const knownEnvironmentKeys = [
   "AWS_LOG_UPLOAD_INTERVAL",
   "AWS_LOG_REGION",
   "LOG_LEVEL",
+  "HPROPAGATE_ENABLED",
 ];
 
 const requiredWhen = (
@@ -170,6 +171,7 @@ export function validateEnv(
       AWS_LOG_UPLOAD_INTERVAL: num({ default: 10000 }),
       AWS_REGION: str({ default: "us-east-1" }),
       LOG_LEVEL: str({ default: "info" }),
+      HPROPAGATE_ENABLED: str({ choices: ["true", "false"], default: "true" }),
     },
     {
       reporter: ({ errors }) => {

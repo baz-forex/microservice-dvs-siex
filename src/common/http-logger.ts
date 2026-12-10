@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
-import type { FilterRequest, FilterResponse } from 'express-winston';
+import type { FilterRequest, FilterResponse, LoggerOptions } from 'express-winston';
+import { getInternalCorrelationId } from './correlation';
 
 const REDACTED_VALUE = '[REDACTED]';
-const sensitiveKeyPattern = /authorization|token|password|secret|credential|private.?key|hmac|passphrase|x-id-acceso|api.?key|account|card|cvv|clabe|iban|balance|amount|monto|saldo|financial|email|phone|telephone|address|ssn|curp|rfc|^id$|codigoDivisa|idTipoOperacion|limites|resultado|detalles|descripcion/i;
+const sensitiveKeyPattern = /authorization|token|password|secret|credential|private.?key|hmac|passphrase|cookie|set-cookie|header|query|body|x-id-acceso|x-id-correlacion|x-id-solicitud|x-id-traza|x-correlation-id|x-request-id|x-trace-id|api.?key|account|card|cvv|clabe|iban|balance|amount|monto|saldo|financial|email|phone|telephone|address|ssn|curp|rfc|^id$|codigoDivisa|idTipoOperacion|limites|resultado|detalles|descripcion/i;
 
 export function sanitizeForLogging(value: unknown, key?: string): unknown {
   if (key && sensitiveKeyPattern.test(key)) return REDACTED_VALUE;
@@ -19,7 +20,11 @@ export function sanitizeForLogging(value: unknown, key?: string): unknown {
 }
 
 function requestFilter(request: FilterRequest, propertyName: string): unknown {
-  return sanitizeForLogging(request[propertyName], propertyName);
+  const value = request[propertyName];
+  if ((propertyName === 'url' || propertyName === 'originalUrl') && typeof value === 'string') {
+    return new URL(value, 'http://localhost').pathname;
+  }
+  return sanitizeForLogging(value, propertyName);
 }
 
 function responseFilter(response: FilterResponse, propertyName: string): unknown {
@@ -27,27 +32,29 @@ function responseFilter(response: FilterResponse, propertyName: string): unknown
 }
 
 export function createLoggerHttpConfig(
-  baseConfig: Record<string, unknown>,
-): Record<string, unknown> {
+  baseConfig: LoggerOptions,
+): LoggerOptions {
   return {
     ...baseConfig,
+    meta: true,
+    requestWhitelist: ['method', 'url', 'httpVersion'],
+    responseWhitelist: ['statusCode'],
     requestFilter,
     responseFilter,
     headerBlacklist: [
       'authorization',
       'token',
       'x-id-acceso',
-      'x-api-key',
+      'x-id-correlacion',
+      'x-id-solicitud',
+      'x-id-traza',
+      'x-correlation-id',
+      'x-request-id',
       'cookie',
-      'set-cookie'
+      'set-cookie',
     ],
-    dynamicMeta: (_request: Request, response: Response) => ({
-      res: {
-        headers: sanitizeForLogging(
-          response.getHeaders ? response.getHeaders() : {},
-        ),
-        body: sanitizeForLogging((response as Response & { body?: unknown }).body)
-      }
-    })
+    dynamicMeta: (request: Request, _response: Response) => ({
+      correlationId: getInternalCorrelationId(request),
+    }),
   };
 }

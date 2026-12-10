@@ -4,9 +4,7 @@ export interface MetricEvent {
   operation: string;
   status: number;
   durationMs: number;
-  requestId?: string;
   correlationId?: string;
-  traceId?: string;
   outcome: 'success' | 'error' | 'timeout' | 'compensation' | 'parity-difference' | 'fallback';
   retries?: number;
   partial?: boolean;

@@ -12,12 +12,11 @@ import {
 import { configuration, loadConfig } from './config/config';
 import { validateEnv } from './validate-env';
 import { SiexRestrictedFieldsModule } from './modules/siex-restricted-fields/siex-restricted-fields.module';
+import { loadMonitoringModules } from './common/corporate-logger';
 
 // No cargues MonitoringModule cuando el interruptor corporativo sea explícitamente falso.
 // El paquete crea sus temporizadores de rotación de archivos al inicializar el módulo.
-const monitoringModules = process.env.AWS_LOG_ENABLED !== 'false'
-  ? [require('@gs/logger').MonitoringModule]
-  : [];
+const monitoringModules = loadMonitoringModules();
 const config = loadConfig();
 
 @Module({

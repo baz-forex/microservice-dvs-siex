@@ -75,13 +75,14 @@ describe('SIEX restricted fields HTTP contract', () => {
       .set('x-id-correlacion', 'synthetic-correlation');
 
     expect(list.status).toBe(200);
-    expect(list.headers['x-id-correlacion']).toBe('synthetic-correlation');
-    expect(list.headers['x-id-solicitud']).toBe('synthetic-correlation');
+    expect(list.headers['x-id-correlacion']).toBeUndefined();
+    expect(list.headers['x-id-solicitud']).toBeUndefined();
+    expect(list.body.folio).not.toBe('synthetic-correlation');
     expect(list.headers['x-correlation-id']).toBeUndefined();
     expect(list.headers['x-request-id']).toBeUndefined();
     expect(list.body).toMatchObject({
       mensaje: 'Operación exitosa.',
-      folio: 'synthetic-correlation',
+       folio: expect.any(String),
       resultado: [{
         id: Buffer.from('cipher:synthetic-field').toString('base64'),
         descripcion: Buffer.from('cipher:Synthetic field').toString('base64'),
@@ -130,9 +131,9 @@ describe('SIEX restricted fields HTTP contract', () => {
         restriccion: 'synthetic-ciphertext',
       });
     expect(added.status).toBe(200);
-    expect(added.headers['x-id-correlacion']).toBe('synthetic-request');
-    expect(added.headers['x-id-solicitud']).toBe('synthetic-request');
-    expect(added.body.folio).toBe('synthetic-request');
+    expect(added.headers['x-id-correlacion']).toBeUndefined();
+    expect(added.headers['x-id-solicitud']).toBeUndefined();
+    expect(added.body.folio).not.toBe('synthetic-request');
 
     const removed = await request(app.getHttpServer())
       .delete('/api/v1/api/siex/configuraciones/campos-restringidos')
@@ -147,9 +148,7 @@ describe('SIEX restricted fields HTTP contract', () => {
       outcome: 'success',
       partial: false,
       duplicateCount: 0,
-      requestId: 'synthetic-request',
-      correlationId: 'synthetic-request',
-      traceId: 'synthetic-trace',
+       correlationId: expect.any(String),
     }));
 
     const download = await request(app.getHttpServer())
@@ -209,8 +208,8 @@ describe('SIEX restricted fields HTTP contract', () => {
       .get('/api/v1/api/siex/configuraciones/campos-restringidos/reglas');
 
     expect(generated.status).toBe(200);
-    expect(generated.body.folio).toEqual(generated.headers['x-id-correlacion']);
-    expect(generated.body.folio).toEqual(generated.headers['x-id-solicitud']);
+    expect(generated.headers['x-id-correlacion']).toBeUndefined();
+    expect(generated.headers['x-id-solicitud']).toBeUndefined();
     expect(generated.body.folio).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
@@ -228,8 +227,8 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(legacy.status).toBe(200);
     expect(legacy.body.folio).not.toBe('legacy-correlation');
     expect(legacy.body.folio).not.toBe('legacy-request');
-    expect(legacy.headers['x-id-correlacion']).toBe(legacy.body.folio);
-    expect(legacy.headers['x-id-solicitud']).toBe(legacy.body.folio);
+    expect(legacy.headers['x-id-correlacion']).toBeUndefined();
+    expect(legacy.headers['x-id-solicitud']).toBeUndefined();
     expect(legacy.headers['x-correlation-id']).toBeUndefined();
     expect(legacy.headers['x-request-id']).toBeUndefined();
     expect(legacy.headers['x-trace-id']).toBeUndefined();

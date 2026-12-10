@@ -63,25 +63,25 @@ describe('Health and status HTTP contract', () => {
     expect(result.body).not.toHaveProperty('codigo');
   });
 
-  it('preserves, falls back, and generates canonical correlation identifiers', async () => {
+  it('ignores public traceability headers and generates an internal folio', async () => {
     const received = await request(context.app.getHttpServer())
       .get('/api/v1/health')
       .set('x-id-correlacion', 'synthetic-correlation');
-    expect(received.body.folio).toBe('synthetic-correlation');
-    expect(received.headers['x-id-correlacion']).toBe('synthetic-correlation');
-    expect(received.headers['x-id-solicitud']).toBe('synthetic-correlation');
+    expect(received.body.folio).not.toBe('synthetic-correlation');
+    expect(received.headers['x-id-correlacion']).toBeUndefined();
+    expect(received.headers['x-id-solicitud']).toBeUndefined();
 
     const fallback = await request(context.app.getHttpServer())
       .get('/api/v1/status')
       .set('x-id-solicitud', 'synthetic-request');
-    expect(fallback.body.folio).toBe('synthetic-request');
-    expect(fallback.headers['x-id-correlacion']).toBe('synthetic-request');
-    expect(fallback.headers['x-id-solicitud']).toBe('synthetic-request');
+    expect(fallback.body.folio).not.toBe('synthetic-request');
+    expect(fallback.headers['x-id-correlacion']).toBeUndefined();
+    expect(fallback.headers['x-id-solicitud']).toBeUndefined();
 
     const generated = await request(context.app.getHttpServer())
       .get('/api/v1/health');
-    expect(generated.body.folio).toEqual(generated.headers['x-id-correlacion']);
-    expect(generated.body.folio).toEqual(generated.headers['x-id-solicitud']);
+    expect(generated.headers['x-id-correlacion']).toBeUndefined();
+    expect(generated.headers['x-id-solicitud']).toBeUndefined();
     expect(generated.body.folio).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );

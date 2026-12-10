@@ -121,11 +121,11 @@ respuesta no deben regresar a estos componentes compartidos.
 
 - Nunca registrar valores de tokens, secretos, llaves, cookies ni headers de
   autenticación.
-- Los headers opcionales `x-id-correlacion`, `x-id-solicitud` y `x-id-traza`
-  son de trazabilidad y diagnóstico; no sustituyen a `token` ni
-  `x-id-acceso`, que son requisitos combinados de autenticación del proxy.
-- Priorizar `x-id-correlacion`, usar `x-id-solicitud` como fallback y propagar
-  únicamente `x-id-correlacion` y `x-id-solicitud` en las respuestas.
+- La correlación y el diagnóstico son internos; los headers públicos de
+  trazabilidad no sustituyen a `token` ni `x-id-acceso`, que son los únicos
+  requisitos combinados de autenticación del proxy.
+- Ignorar y no emitir headers públicos de correlación o tracing; el folio se
+  genera internamente por solicitud.
 - Dejar que `@gs/proxy` determine el error de autenticación; el adaptador no
   debe reemplazar su contrato.
 - Mantener separado el cifrado de datos de la autenticación del proxy.

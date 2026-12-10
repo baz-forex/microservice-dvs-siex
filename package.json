@@ -31,7 +31,9 @@
     "exceljs": "^4.4.0",
     "express-correlation-id": "^3.0.1",
     "express-winston": "^4.2.0",
+    "hpropagate": "1.0.1",
     "mongodb": "^7.9.1",
+    "nest-winston": "2.0.0",
     "node-cache": "^5.1.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
