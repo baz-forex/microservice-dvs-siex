@@ -2,7 +2,7 @@ declare module 'express-correlation-id' {
   import type { RequestHandler } from 'express';
 
   interface Correlator {
-    (): RequestHandler;
+    (options?: { header?: string }): RequestHandler;
     getId(): string | undefined;
     setId(id: string): void;
   }

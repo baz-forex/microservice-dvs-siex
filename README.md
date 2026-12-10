@@ -84,6 +84,25 @@ El script `pnpm smoke` está declarado en `package.json` y usa `PORT` y
 `/health`, sin interpretar `MICROSERVICE_PREFIX` ni `MICROSERVICE_VERSION`.
 Actualmente requiere que exista `scripts/smoke.js` en el entorno de ejecución.
 
+## Endpoints operativos públicos
+
+Con la configuración predeterminada, el servicio expone:
+
+| Método | Ruta | Respuesta exitosa |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | `{ "mensaje": "Operación exitosa.", "folio": "...", "resultado": "Ok" }` |
+| `GET` | `/api/v1/status` | `{ "mensaje": "Operación exitosa.", "folio": "...", "resultado": {} }` |
+
+`health` y `status` son endpoints públicos: no requieren `token` ni
+`x-id-acceso`. Ambos conservan `x-id-correlacion` y `x-id-solicitud` en la
+respuesta; si faltan, usan `x-id-solicitud` como fallback o generan un folio.
+Las respuestas exitosas no incluyen `codigo`.
+
+Estas dos rutas son operativas y están separadas de las seis operaciones SIEX
+protegidas documentadas abajo. El smoke heredado usa `/health` y la variable
+`PORT`; para validar la aplicación configurada debe solicitarse la ruta
+versionada `/api/v1/health`.
+
 ## API SIEX
 
 Con la configuración predeterminada, la ruta base es:
@@ -119,10 +138,13 @@ Reglas válidas: `empiezaCon`, `terminaCon`, `contiene` e `igualA`. La descarga
 responde con `application/vnd.ms-excel`; las rutas JSON aplican el cifrado
 corporativo selectivo definido por SIEX.
 
-El servicio conserva, cuando están disponibles, `x-correlation-id`,
-`x-request-id` y `x-trace-id` para diagnóstico y métricas. Los nombres de los
-headers de autenticación son configurables y sus valores nunca deben
-registrarse.
+La trazabilidad HTTP usa los headers opcionales `x-id-correlacion`,
+`x-id-solicitud` y `x-id-traza`. El servicio prioriza `x-id-correlacion`, usa
+`x-id-solicitud` como fallback y genera un folio cuando ambos están ausentes;
+las respuestas incluyen `x-id-correlacion` y `x-id-solicitud`. Estos headers
+son independientes de la autenticación: `token` y `x-id-acceso` son
+credenciales combinadas del proxy, con nombres configurables, y sus valores
+nunca deben registrarse.
 
 ## Arquitectura
 
