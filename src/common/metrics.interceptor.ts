@@ -17,9 +17,9 @@ export class MetricsInterceptor implements NestInterceptor {
         durationMs: performance.now() - started,
         outcome
       } as Parameters<MetricsSink['record']>[0];
-      const requestId = request.header('x-request-id');
-      const correlationId = request.header('x-correlation-id');
-      const traceId = request.header('x-trace-id');
+      const requestId = request.header('x-id-solicitud');
+      const correlationId = request.header('x-id-correlacion');
+      const traceId = request.header('x-id-traza');
       if (requestId) value.requestId = requestId;
       if (correlationId) value.correlationId = correlationId;
       if (traceId) value.traceId = traceId;

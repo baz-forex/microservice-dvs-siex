@@ -14,6 +14,7 @@ import { EncryptionInterceptorV2, KeysService } from '@gs/crypto';
 import request from 'supertest';
 import ExcelJS from 'exceljs';
 import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
+import { correlationMiddleware } from '../src/common/correlation';
 import { CorporateKeysGuard } from '../src/common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../src/common/data-encryption.interceptor';
 import { MetricsSink } from '../src/common/metrics';
@@ -71,9 +72,13 @@ describe('SIEX restricted fields HTTP contract', () => {
   it('exposes the six Java/OpenAPI routes with the SIEX envelope and selective encryption', async () => {
     const list = await request(app.getHttpServer())
       .get('/api/v1/api/siex/configuraciones/campos-restringidos')
-      .set('x-correlation-id', 'synthetic-correlation');
+      .set('x-id-correlacion', 'synthetic-correlation');
 
     expect(list.status).toBe(200);
+    expect(list.headers['x-id-correlacion']).toBe('synthetic-correlation');
+    expect(list.headers['x-id-solicitud']).toBe('synthetic-correlation');
+    expect(list.headers['x-correlation-id']).toBeUndefined();
+    expect(list.headers['x-request-id']).toBeUndefined();
     expect(list.body).toMatchObject({
       mensaje: 'Operación exitosa.',
       folio: 'synthetic-correlation',
@@ -117,14 +122,17 @@ describe('SIEX restricted fields HTTP contract', () => {
 
     const added = await request(app.getHttpServer())
       .put('/api/v1/api/siex/configuraciones/campos-restringidos')
-      .set('x-request-id', 'synthetic-request')
-      .set('x-trace-id', 'synthetic-trace')
+      .set('x-id-solicitud', 'synthetic-request')
+      .set('x-id-traza', 'synthetic-trace')
       .send({
         idsCampos: ['synthetic-field'],
         idRegla: 'contiene',
         restriccion: 'synthetic-ciphertext',
       });
     expect(added.status).toBe(200);
+    expect(added.headers['x-id-correlacion']).toBe('synthetic-request');
+    expect(added.headers['x-id-solicitud']).toBe('synthetic-request');
+    expect(added.body.folio).toBe('synthetic-request');
 
     const removed = await request(app.getHttpServer())
       .delete('/api/v1/api/siex/configuraciones/campos-restringidos')
@@ -140,6 +148,7 @@ describe('SIEX restricted fields HTTP contract', () => {
       partial: false,
       duplicateCount: 0,
       requestId: 'synthetic-request',
+      correlationId: 'synthetic-request',
       traceId: 'synthetic-trace',
     }));
 
@@ -195,6 +204,38 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(JSON.stringify(internal.body)).not.toContain('synthetic persistence failure');
   });
 
+  it('generates and propagates a canonical correlation when no correlation header is provided', async () => {
+    const generated = await request(app.getHttpServer())
+      .get('/api/v1/api/siex/configuraciones/campos-restringidos/reglas');
+
+    expect(generated.status).toBe(200);
+    expect(generated.body.folio).toEqual(generated.headers['x-id-correlacion']);
+    expect(generated.body.folio).toEqual(generated.headers['x-id-solicitud']);
+    expect(generated.body.folio).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(generated.headers['x-correlation-id']).toBeUndefined();
+    expect(generated.headers['x-request-id']).toBeUndefined();
+  });
+
+  it('ignores legacy traceability headers and does not create persistence side effects', async () => {
+    const legacy = await request(app.getHttpServer())
+      .get('/api/v1/api/siex/configuraciones/campos-restringidos')
+      .set('x-correlation-id', 'legacy-correlation')
+      .set('x-request-id', 'legacy-request')
+      .set('x-trace-id', 'legacy-trace');
+
+    expect(legacy.status).toBe(200);
+    expect(legacy.body.folio).not.toBe('legacy-correlation');
+    expect(legacy.body.folio).not.toBe('legacy-request');
+    expect(legacy.headers['x-id-correlacion']).toBe(legacy.body.folio);
+    expect(legacy.headers['x-id-solicitud']).toBe(legacy.body.folio);
+    expect(legacy.headers['x-correlation-id']).toBeUndefined();
+    expect(legacy.headers['x-request-id']).toBeUndefined();
+    expect(legacy.headers['x-trace-id']).toBeUndefined();
+    expect(repository.mutationCalls).toBe(0);
+  });
+
   it('rejects invalid mutation payloads before reaching the repository', async () => {
     const invalid = await request(app.getHttpServer())
       .put('/api/v1/api/siex/configuraciones/campos-restringidos')
@@ -247,10 +288,14 @@ describe('SIEX restricted fields HTTP contract', () => {
     const { sanitizeForLogging } = await import('../src/common/http-logger');
     expect(sanitizeForLogging({
       token: 'synthetic-token',
+      'x-id-acceso': 'synthetic-access',
+      password: 'synthetic-password',
       resultado: ['synthetic-value'],
       status: 200,
     })).toEqual({
       token: '[REDACTED]',
+      'x-id-acceso': '[REDACTED]',
+      password: '[REDACTED]',
       resultado: '[REDACTED]',
       status: 200,
     });
@@ -320,6 +365,7 @@ async function createTestApp(
 
   const application = module.createNestApplication();
   application.setGlobalPrefix('api');
+  application.use(correlationMiddleware);
   application.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: '1',

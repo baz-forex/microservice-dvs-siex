@@ -9,8 +9,8 @@ import { response, type ApiResponse } from './response';
 export class ResponseInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request>();
-    const correlationId = request.header('x-correlation-id')
-      || request.header('x-request-id')
+    const correlationId = request.header('x-id-correlacion')
+      || request.header('x-id-solicitud')
       || correlator.getId()
       || randomUUID();
 

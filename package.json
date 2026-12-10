@@ -1,8 +1,8 @@
 {
-  "name": "microservice-dvs-template",
-  "version": "0.1.0",
+  "name": "microservice-dvs-siex",
+  "version": "0.0.1",
   "private": true,
-  "description": "Reusable template for Divisas service migrations",
+  "description": "Proyecto de migración NestJs para Portal Divisas, Módulo: Siex",
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

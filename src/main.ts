@@ -8,6 +8,10 @@ import { loadConfig } from "./config/config";
 import { correlationMiddleware } from "./common/correlation";
 import { createLoggerHttpConfig } from "./common/http-logger";
 import { createValidationException } from "./common/validation";
+import {
+  addConfiguredAuthenticationHeaders,
+  SIEX_RESTRICTED_FIELDS_PATH,
+} from "./common/swagger";
 
 type CorporateLoggerModule = typeof import("@gs/logger");
 
@@ -74,11 +78,13 @@ export async function createApplication() {
       "proxy-access",
     )
     .build();
+  const swaggerDocument = SwaggerModule.createDocument(app, document);
+  addConfiguredAuthenticationHeaders(swaggerDocument, config, SIEX_RESTRICTED_FIELDS_PATH);
   const swaggerPath = `${config.microservicePath.replace(/^\/+/, "")}/swagger`;
   SwaggerModule.setup(
     swaggerPath,
     app,
-    SwaggerModule.createDocument(app, document),
+    swaggerDocument,
     {
       useGlobalPrefix: false,
     },

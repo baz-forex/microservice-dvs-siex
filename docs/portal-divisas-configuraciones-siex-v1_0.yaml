@@ -1,0 +1,787 @@
+swagger: "2.0"
+info:
+  version: "1.0.0"
+  title: API de Configuraciones Portal-Divisas-Configuraciones-Siex
+  description: |-
+    API para la consulta y administración de la configuración de campos
+    restringidos de SIEX.
+    Las respuestas JSON utilizan el envelope corporativo de Portal-Divisas.
+host: dev-api.bancoazteca.com.mx:8080
+basePath: /api/v1
+schemes:
+  - https
+produces:
+  - application/json
+consumes:
+  - application/json
+securityDefinitions:
+  ProxyToken:
+    type: apiKey
+    name: token
+    in: header
+    description: |-
+      Token del proxy corporativo. El nombre del header es configurable en el
+      servicio y su valor no forma parte de este contrato.
+  ProxyAccess:
+    type: apiKey
+    name: x-id-acceso
+    in: header
+    description: |-
+      Identificador de acceso utilizado por el proxy corporativo. El nombre del
+      header es configurable en el servicio y su valor no forma parte de este
+      contrato.
+security:
+  - ProxyToken: []
+    ProxyAccess: []
+
+parameters:
+  ProxyTokenHeader:
+    name: token
+    in: header
+    required: true
+    type: string
+    description: Token requerido por el proxy corporativo.
+  ProxyAccessHeader:
+    name: x-id-acceso
+    in: header
+    required: true
+    type: string
+    description: Identificador de acceso requerido por el proxy corporativo.
+  XIdCorrelacion:
+    name: x-id-correlacion
+    in: header
+    required: false
+    type: string
+    description: Identificador de correlación de la solicitud.
+  XIdSolicitud:
+    name: x-id-solicitud
+    in: header
+    required: false
+    type: string
+    description: Identificador de solicitud usado como fallback de correlación.
+  XIdTraza:
+    name: x-id-traza
+    in: header
+    required: false
+    type: string
+    description: Identificador de traza para diagnóstico y métricas.
+
+paths:
+  /health:
+    get:
+      tags:
+        - Operación
+      summary: Verifica la disponibilidad del microservicio
+      description: |-
+        Endpoint operativo público. No requiere token ni x-id-acceso; la
+        trazabilidad se conserva mediante los headers canónicos opcionales.
+      parameters:
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Servicio disponible.
+          schema:
+            $ref: '#/definitions/RespuestaHealth'
+      security: []
+
+  /status:
+    get:
+      tags:
+        - Operación
+      summary: Verifica el estatus del microservicio
+      description: |-
+        Endpoint operativo público. No requiere token ni x-id-acceso; la
+        trazabilidad se conserva mediante los headers canónicos opcionales.
+      parameters:
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Estatus disponible.
+          schema:
+            $ref: '#/definitions/RespuestaStatus'
+      security: []
+
+  /api/siex/configuraciones/campos-restringidos:
+    get:
+      tags:
+        - SIEX/Configuraciones
+      summary: Devuelve los campos restringidos activos
+      description: Devuelve los identificadores y descripciones de los campos restringidos activos.
+      parameters:
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Operación exitosa.
+          schema:
+            $ref: '#/definitions/RespuestaCamposRestringidos'
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '404':
+          description: No existe información.
+          schema:
+            $ref: '#/definitions/NotFoundCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+    put:
+      tags:
+        - SIEX/Configuraciones
+      summary: Agrega una restricción a varios campos
+      description: Aplica la restricción indicada a cada campo solicitado.
+      parameters:
+        - in: body
+          name: request
+          description: Información de la restricción que se agregará.
+          required: true
+          schema:
+            $ref: '#/definitions/ModifyRestrictionsDTO'
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Operación exitosa.
+          schema:
+            $ref: '#/definitions/RespuestaModificacionRestricciones'
+        '400':
+          description: Parámetros incorrectos o resultado parcial de la operación.
+          schema:
+            $ref: '#/definitions/BadRequestCustomExceptionSchema'
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '404':
+          description: No existe información.
+          schema:
+            $ref: '#/definitions/NotFoundCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+    delete:
+      tags:
+        - SIEX/Configuraciones
+      summary: Elimina una restricción de varios campos
+      description: Retira únicamente la restricción indicada de cada campo solicitado.
+      parameters:
+        - in: body
+          name: request
+          description: Información de la restricción que se eliminará.
+          required: true
+          schema:
+            $ref: '#/definitions/ModifyRestrictionsDTO'
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Operación exitosa.
+          schema:
+            $ref: '#/definitions/RespuestaModificacionRestricciones'
+        '400':
+          description: Parámetros incorrectos o resultado parcial de la operación.
+          schema:
+            $ref: '#/definitions/BadRequestCustomExceptionSchema'
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '404':
+          description: No existe información.
+          schema:
+            $ref: '#/definitions/NotFoundCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+  /api/siex/configuraciones/campos-restringidos/descarga:
+    get:
+      tags:
+        - SIEX/Configuraciones
+      summary: Descarga la configuración de campos restringidos
+      description: Descarga la configuración activa en formato XLSX.
+      parameters:
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      produces:
+        - application/vnd.ms-excel
+      responses:
+        '200':
+          description: Archivo XLSX de campos restringidos.
+          schema:
+            type: string
+            format: binary
+          headers:
+            Content-Disposition:
+              type: string
+              description: |-
+                Nombre del archivo descargado.
+                El valor esperado es attachment; filename="CamposRestringidosSIEX.xlsx".
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+  /api/siex/configuraciones/campos-restringidos/reglas:
+    get:
+      tags:
+        - SIEX/Configuraciones
+      summary: Devuelve las reglas de campos restringidos
+      description: Devuelve el catálogo de reglas disponibles para las restricciones.
+      parameters:
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Operación exitosa.
+          schema:
+            $ref: '#/definitions/RespuestaReglasRestriccion'
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+  /api/siex/configuraciones/campos-restringidos/{idCampo}/{idRegla}:
+    get:
+      tags:
+        - SIEX/Configuraciones
+      summary: Devuelve un campo restringido por campo y regla
+      parameters:
+        - name: idCampo
+          in: path
+          description: Identificador del campo restringido.
+          required: true
+          type: string
+        - name: idRegla
+          in: path
+          description: Identificador de la regla de restricción.
+          required: true
+          type: string
+          enum:
+            - empiezaCon
+            - terminaCon
+            - contiene
+            - igualA
+        - $ref: '#/parameters/ProxyTokenHeader'
+        - $ref: '#/parameters/ProxyAccessHeader'
+        - $ref: '#/parameters/XIdCorrelacion'
+        - $ref: '#/parameters/XIdSolicitud'
+        - $ref: '#/parameters/XIdTraza'
+      responses:
+        '200':
+          description: Operación exitosa.
+          schema:
+            $ref: '#/definitions/RespuestaCampoRestringido'
+        '400':
+          description: Parámetros incorrectos.
+          schema:
+            $ref: '#/definitions/BadRequestCustomExceptionSchema'
+        '401':
+          description: Sin autorización.
+          schema:
+            $ref: '#/definitions/UnauthorizedCustomExceptionSchema'
+        '403':
+          description: Acceso denegado.
+          schema:
+            $ref: '#/definitions/ForbiddenCustomExceptionSchema'
+        '404':
+          description: No existe información.
+          schema:
+            $ref: '#/definitions/NotFoundCustomExceptionSchema'
+        '500':
+          description: Error interno del servidor.
+          schema:
+            $ref: '#/definitions/InternalServerErrorExceptionSchema'
+      security:
+        - ProxyToken: []
+          ProxyAccess: []
+
+definitions:
+  RespuestaHealth:
+    title: RespuestaHealth
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        type: string
+        example: Ok
+
+  RespuestaStatus:
+    title: RespuestaStatus
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        type: object
+        description: Resultado vacío para confirmar disponibilidad del proceso.
+        example: {}
+
+  ModifyRestrictionsDTO:
+    title: ModifyRestrictionsDTO
+    type: object
+    required:
+      - idsCampos
+      - idRegla
+      - restriccion
+    properties:
+      idsCampos:
+        type: array
+        minItems: 1
+        description: Identificadores de los campos que se modificarán.
+        items:
+          type: string
+          minLength: 1
+        example:
+          - synthetic-field
+      idRegla:
+        type: string
+        description: Regla que se aplicará a la restricción.
+        enum:
+          - empiezaCon
+          - terminaCon
+          - contiene
+          - igualA
+        example: contiene
+      restriccion:
+        type: string
+        minLength: 1
+        description: Texto que se agregará o eliminará como restricción.
+        example: synthetic-value
+
+  CampoRestringidoResumen:
+    title: CampoRestringidoResumen
+    type: object
+    required:
+      - id
+      - descripcion
+    properties:
+      id:
+        type: string
+        description: Identificador del campo restringido.
+        example: synthetic-field
+      descripcion:
+        type: string
+        description: Descripción del campo restringido.
+        example: Campo sintético
+
+  ReglaRestriccion:
+    title: ReglaRestriccion
+    type: object
+    required:
+      - id
+      - descripcion
+    properties:
+      id:
+        type: string
+        description: Identificador de la regla.
+        enum:
+          - empiezaCon
+          - terminaCon
+          - contiene
+          - igualA
+        example: contiene
+      descripcion:
+        type: string
+        description: Descripción de la regla.
+        example: Contiene
+
+  Restriccion:
+    title: Restriccion
+    type: object
+    required:
+      - activo
+      - descripcion
+      - palabras
+    properties:
+      activo:
+        type: boolean
+        description: Indica si la regla está activa.
+        example: true
+      descripcion:
+        type: string
+        description: Descripción de la regla.
+        example: Contiene
+      palabras:
+        type: array
+        description: Palabras configuradas para la regla.
+        items:
+          type: string
+        example:
+          - synthetic-value
+
+  CampoRestringido:
+    title: CampoRestringido
+    type: object
+    required:
+      - id
+      - descripcion
+      - regla
+      - restriccion
+    properties:
+      id:
+        type: string
+        description: Identificador del campo restringido.
+        example: synthetic-field
+      descripcion:
+        type: string
+        description: Descripción del campo restringido.
+        example: Campo sintético
+      regla:
+        type: string
+        description: Regla consultada.
+        enum:
+          - empiezaCon
+          - terminaCon
+          - contiene
+          - igualA
+        example: contiene
+      restriccion:
+        $ref: '#/definitions/Restriccion'
+
+  ResultadoModificacion:
+    title: ResultadoModificacion
+    type: object
+    required:
+      - fieldId
+      - status
+    properties:
+      fieldId:
+        type: string
+        description: Identificador del campo procesado.
+        example: synthetic-field
+      status:
+        type: string
+        description: Resultado de la operación para el campo.
+        enum:
+          - updated
+          - field-not-found
+          - restriction-not-found
+          - duplicate
+        example: updated
+
+  RespuestaCamposRestringidos:
+    title: RespuestaCamposRestringidos
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        type: array
+        items:
+          $ref: '#/definitions/CampoRestringidoResumen'
+
+  RespuestaReglasRestriccion:
+    title: RespuestaReglasRestriccion
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        type: array
+        items:
+          $ref: '#/definitions/ReglaRestriccion'
+
+  RespuestaCampoRestringido:
+    title: RespuestaCampoRestringido
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        $ref: '#/definitions/CampoRestringido'
+
+  RespuestaModificacionRestricciones:
+    title: RespuestaModificacionRestricciones
+    type: object
+    required:
+      - mensaje
+      - folio
+      - resultado
+    properties:
+      mensaje:
+        type: string
+        example: Operación exitosa.
+      folio:
+        type: string
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      resultado:
+        type: array
+        items:
+          $ref: '#/definitions/ResultadoModificacion'
+
+  BadRequestCustomExceptionSchema:
+    title: BadRequestCustomExceptionSchema
+    type: object
+    required:
+      - codigo
+      - mensaje
+      - folio
+    properties:
+      codigo:
+        type: string
+        description: Código público del error.
+        example: 400.Portal-Divisas-Configuraciones-Siex.400400
+      mensaje:
+        type: string
+        description: Mensaje público del error.
+        example: Petición no válida.
+      folio:
+        type: string
+        description: Folio de la operación.
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      info:
+        type: string
+        format: uri
+        description: URI con información pública del error.
+        example: https://baz-developer.bancoazteca.com.mx/info#400.Portal-Divisas-Configuraciones-Siex.400400
+      detalles:
+        type: array
+        description: Detalles públicos del error.
+        items:
+          type: string
+        example:
+          - La solicitud no cumple las validaciones requeridas.
+
+  UnauthorizedCustomExceptionSchema:
+    title: UnauthorizedCustomExceptionSchema
+    type: object
+    required:
+      - codigo
+      - mensaje
+      - folio
+      - info
+      - detalle
+    properties:
+      codigo:
+        type: string
+        description: Código público del error.
+        example: 401.Portal-Divisas-Configuraciones-Siex.401401
+      mensaje:
+        type: string
+        description: Mensaje público del error.
+        example: No estás autorizado, favor de validar.
+      folio:
+        type: string
+        description: Folio de la operación.
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      info:
+        type: string
+        format: uri
+        description: URI con información pública del error.
+        example: https://baz-developer.bancoazteca.com.mx/info#401.Portal-Divisas-Configuraciones-Siex.401401
+      detalle:
+        type: array
+        description: Detalles públicos del error.
+        items:
+          type: string
+        example:
+          - Acceso denegado.
+
+  ForbiddenCustomExceptionSchema:
+    title: ForbiddenCustomExceptionSchema
+    type: object
+    required:
+      - codigo
+      - mensaje
+      - folio
+    properties:
+      codigo:
+        type: string
+        description: Código público del error.
+        example: 403.Portal-Divisas-Configuraciones-Siex.403403
+      mensaje:
+        type: string
+        description: Mensaje público del error.
+        example: Acceso denegado.
+      folio:
+        type: string
+        description: Folio de la operación.
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      info:
+        type: string
+        format: uri
+        description: URI con información pública del error.
+        example: https://baz-developer.bancoazteca.com.mx/info#403.Portal-Divisas-Configuraciones-Siex.403403
+      detalles:
+        type: array
+        description: Detalles públicos del error.
+        items:
+          type: string
+        example:
+          - Acceso denegado.
+
+  NotFoundCustomExceptionSchema:
+    title: NotFoundCustomExceptionSchema
+    type: object
+    required:
+      - codigo
+      - mensaje
+      - folio
+    properties:
+      codigo:
+        type: string
+        description: Código público del error.
+        example: 404.Portal-Divisas-Configuraciones-Siex.404404
+      mensaje:
+        type: string
+        description: Mensaje público del error.
+        example: No existe información.
+      folio:
+        type: string
+        description: Folio de la operación.
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      info:
+        type: string
+        format: uri
+        description: URI con información pública del error.
+        example: https://baz-developer.bancoazteca.com.mx/info#404.Portal-Divisas-Configuraciones-Siex.404404
+      detalles:
+        type: array
+        description: Detalles públicos del error.
+        items:
+          type: string
+        example:
+          - No existe información.
+
+  InternalServerErrorExceptionSchema:
+    title: InternalServerErrorExceptionSchema
+    type: object
+    required:
+      - codigo
+      - mensaje
+      - folio
+    properties:
+      codigo:
+        type: string
+        description: Código público del error.
+        example: 500.Portal-Divisas-Configuraciones-Siex.500500
+      mensaje:
+        type: string
+        description: Mensaje público del error.
+        example: Ocurrio un error al procesar la peticion.
+      folio:
+        type: string
+        description: Folio de la operación.
+        example: 2f6d6a1e-4a8a-4ee8-a4fb-5fc0c7f0b4a8
+      info:
+        type: string
+        format: uri
+        description: URI con información pública del error.
+        example: https://baz-developer.bancoazteca.com.mx/info#500.Portal-Divisas-Configuraciones-Siex.500500
+      detalles:
+        type: array
+        description: Detalles públicos del error.
+        items:
+          type: string
+        example:
+          - Error no controlado.
