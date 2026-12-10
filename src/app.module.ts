@@ -1,9 +1,7 @@
 import './bootstrap-env';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CommonModule } from './modules/common';
-import { MetricsInterceptor } from './common/metrics.interceptor';
 import {
   AllExceptionsFilterProvider,
   ResponseInterceptorProvider,
@@ -34,8 +32,7 @@ const config = loadConfig();
   providers: [
     AllExceptionsFilterProvider,
     ResponseInterceptorProvider,
-    SerializerInterceptorProvider,
-    { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor }
+    SerializerInterceptorProvider
   ]
 })
 export class AppModule {}

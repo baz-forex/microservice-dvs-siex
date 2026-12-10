@@ -14,8 +14,10 @@ pipeline corporativo.
 - NestJS y HTTP usan el pipeline de `@gs/logger@0.1.1`.
 - El logger HTTP conserva únicamente método, ruta sin query, estado, duración y
   correlación interna.
-- La correlación se genera por solicitud y sólo existe en logs, métricas,
+- La correlación se genera por solicitud y sólo existe en logs, auditoría,
   diagnóstico y el `folio`; no se publica como header.
+- SIEX no expone ni persiste métricas. No se agrega un backend, endpoint,
+  dashboard ni exportador de métricas de reemplazo.
 - Tokens, `x-id-acceso`, cookies, authorization, llaves, secretos, PII, datos
   financieros, bodies y headers arbitrarios se omiten o redactan antes de
   consola, monitoreo o archivos temporales.
@@ -45,4 +47,4 @@ cliente ni endpoint de Bitácora.
 
 Si se detecta una incompatibilidad, el rollback operativo consiste en
 restaurar la versión previa del servicio. La decisión debe conservar la
-correlación de despliegue y métricas sin registrar valores sensibles.
+correlación de despliegue y logs sanitizados sin registrar valores sensibles.

@@ -15,7 +15,6 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Request } from 'express';
-import { MetricsSink } from '../../../common/metrics';
 import {
   ApiBody,
   ApiHeaders,
@@ -75,7 +74,6 @@ export class RestrictedFieldsController {
     private readonly xlsxExporter: {
       create(fields: readonly RestrictedFieldExport[]): Promise<Buffer>;
     },
-    private readonly metrics: MetricsSink,
   ) {}
 
   @Get()
@@ -143,7 +141,6 @@ export class RestrictedFieldsController {
     useCase: AddRestrictionsUseCase | RemoveRestrictionsUseCase,
     request: Request,
   ) {
-    const started = performance.now();
     const command: ModifyRestrictionsCommand = {
       fieldIds: body.idsCampos,
       rule: body.idRegla,
@@ -151,18 +148,6 @@ export class RestrictedFieldsController {
       correlationId: getInternalCorrelationId(request),
     };
     const results = await useCase.execute(command);
-    const duplicateCount = results.filter(result => result.status === 'duplicate').length;
-    const partial = results.some(result => result.status !== 'updated')
-      && results.some(result => result.status === 'updated');
-    this.metrics.record({
-      operation: `${request.method} ${request.path}`,
-      status: results.every(result => result.status === 'updated') ? 200 : 400,
-      durationMs: performance.now() - started,
-      outcome: results.every(result => result.status === 'updated') ? 'success' : 'error',
-      partial,
-      duplicateCount,
-      correlationId: getInternalCorrelationId(request),
-    });
     const errors = results
       .filter(result => result.status !== 'updated')
       .map(result => `${result.fieldId}: ${result.status}`);

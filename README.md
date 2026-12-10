@@ -95,7 +95,8 @@ Con la configuración predeterminada, el servicio expone:
 
 `health` y `status` son endpoints públicos: no requieren `token` ni
 `x-id-acceso`. La correlación se genera internamente por solicitud y se usa para
-el folio, logs y métricas; no se exige ni se emite como header HTTP. Las
+el folio, logs y auditoría; no se exige ni se emite como header HTTP. SIEX no
+expone ni persiste métricas y no agrega un backend de métricas de reemplazo. Las
 respuestas exitosas no incluyen `codigo`.
 
 Estas dos rutas son operativas y están separadas de las seis operaciones SIEX
@@ -184,8 +185,9 @@ implementa los puertos definidos por las capas internas.
   `@gs/proxy`.
 - La autenticación/autorización del proxy es independiente del cifrado de datos.
 - Las operaciones de auditoría son `audit-required`; no existe bypass local.
-- Las métricas de mutación incluyen duración, resultado, parcialidad y
-  duplicados, además de la correlación interna.
+- SIEX no expone ni persiste métricas, ni ofrece dashboards, endpoints o
+  exportadores de métricas. La observabilidad operativa disponible permanece en
+  los logs corporativos sanitizados y la correlación interna.
 
 Consulta el detalle de composición en
 [`docs/migration/proxy-auth-guard-spec-impl.md`](docs/migration/proxy-auth-guard-spec-impl.md).

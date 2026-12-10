@@ -10,8 +10,6 @@ import { Reflector } from '@nestjs/core';
 import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
 import { correlationMiddleware } from '../src/common/correlation';
-import { MetricsInterceptor } from '../src/common/metrics.interceptor';
-import { MetricsSink } from '../src/common/metrics';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { SerializerInterceptor } from '../src/common/serializer.interceptor';
 import { createValidationException } from '../src/common/validation';
@@ -108,10 +106,8 @@ async function createHealthStatusApp() {
         })],
       }),
     ],
-    providers: [MetricsSink],
   }).compile();
 
-  const metrics = moduleRef.get(MetricsSink);
   const app = moduleRef.createNestApplication();
   app.use(correlationMiddleware);
   app.setGlobalPrefix('api');
@@ -129,7 +125,6 @@ async function createHealthStatusApp() {
   }));
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(
-    new MetricsInterceptor(metrics),
     new ResponseInterceptor(),
     new SerializerInterceptor(moduleRef.get(Reflector), moduleRef.get(ConfigService)),
   );

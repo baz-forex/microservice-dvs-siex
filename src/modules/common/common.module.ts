@@ -6,7 +6,6 @@ import { Global, Module } from '@nestjs/common';
 import { CacheService } from '../../common/cache.service';
 import { CorporateKeysGuard } from '../../common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../../common/data-encryption.interceptor';
-import { MetricsSink } from '../../common/metrics';
 
 @Global()
 @Module({
@@ -17,7 +16,7 @@ import { MetricsSink } from '../../common/metrics';
     CryptoModule
   ],
   controllers: [],
-  providers: [CacheService, CorporateKeysGuard, DataEncryptionInterceptor, MetricsSink],
+  providers: [CacheService, CorporateKeysGuard, DataEncryptionInterceptor],
   exports: [
     HttpModule,
     HealthModule,
@@ -25,8 +24,7 @@ import { MetricsSink } from '../../common/metrics';
     CryptoModule,
     CacheService,
     CorporateKeysGuard,
-    DataEncryptionInterceptor,
-    MetricsSink
+    DataEncryptionInterceptor
   ]
 })
 export class CommonModule {}

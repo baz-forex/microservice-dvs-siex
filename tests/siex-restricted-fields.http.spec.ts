@@ -17,7 +17,6 @@ import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
 import { correlationMiddleware } from '../src/common/correlation';
 import { CorporateKeysGuard } from '../src/common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../src/common/data-encryption.interceptor';
-import { MetricsSink } from '../src/common/metrics';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { createValidationException } from '../src/common/validation';
 import {
@@ -27,6 +26,7 @@ import {
   ListRestrictionRulesUseCase,
   ListRestrictedFieldsUseCase,
   RemoveRestrictionsUseCase,
+  type AuditEntry,
   type AuditPort,
   type RestrictedFieldsRepository,
   type RestrictedFieldExport,
@@ -56,13 +56,13 @@ describe('SIEX restricted fields HTTP contract', () => {
   let app: Awaited<ReturnType<typeof createTestApp>>;
   let repository: HttpRepository;
   let proxy: ProxyDouble;
-  let metrics: MetricsSink;
+  let auditedEntries: AuditEntry[];
 
   beforeEach(async () => {
     repository = new HttpRepository();
     proxy = new ProxyDouble();
-    metrics = new MetricsSink();
-    app = await createTestApp(repository, proxy, metrics);
+    auditedEntries = [];
+    app = await createTestApp(repository, proxy, entry => auditedEntries.push(entry));
   });
 
   afterEach(async () => {
@@ -143,12 +143,10 @@ describe('SIEX restricted fields HTTP contract', () => {
         restriccion: 'synthetic-ciphertext',
       });
     expect(removed.status).toBe(200);
-    expect(metrics.snapshot()).toContainEqual(expect.objectContaining({
-      operation: 'PUT /api/v1/api/siex/configuraciones/campos-restringidos',
-      outcome: 'success',
-      partial: false,
-      duplicateCount: 0,
-       correlationId: expect.any(String),
+    expect(auditedEntries).toContainEqual(expect.objectContaining({
+      action: 'REGISTRAR',
+      fieldId: 'synthetic-field',
+      correlationId: expect.any(String),
     }));
 
     const download = await request(app.getHttpServer())
@@ -249,7 +247,7 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(repository.mutationCalls).toBe(0);
   });
 
-  it('reports duplicate and partial mutation metrics without hiding field results', async () => {
+  it('reports duplicate and partial mutation results without hiding field results', async () => {
     const partial = await request(app.getHttpServer())
       .put('/api/v1/api/siex/configuraciones/campos-restringidos')
       .send({
@@ -261,11 +259,6 @@ describe('SIEX restricted fields HTTP contract', () => {
     expect(partial.status).toBe(400);
     expect(partial.body.codigo).toBe('400.Portal-Divisas-Configuraciones-Siex.400400');
     expect(partial.body.detalles).toContain('synthetic-duplicate: duplicate');
-    expect(metrics.snapshot()).toContainEqual(expect.objectContaining({
-      outcome: 'error',
-      partial: true,
-      duplicateCount: 1,
-    }));
   });
 
   it('distinguishes missing credentials from insufficient authorization', async () => {
@@ -304,14 +297,16 @@ describe('SIEX restricted fields HTTP contract', () => {
 async function createTestApp(
   repository: HttpRepository,
   proxy: ProxyDouble,
-  metrics: MetricsSink,
+  recordAudit: (entry: AuditEntry) => void,
 ) {
   const list = new ListRestrictedFieldsUseCase(repository);
   const rules = new ListRestrictionRulesUseCase();
   const get = new GetFieldRestrictionsUseCase(repository);
   const audit: AuditPort = {
     async assertReady() {},
-    async record() {},
+    async record(entry) {
+      recordAudit(entry);
+    },
   };
   const add = new AddRestrictionsUseCase(repository, audit);
   const remove = new RemoveRestrictionsUseCase(repository, audit);
@@ -358,7 +353,6 @@ async function createTestApp(
         useClass: CorporateKeysGuard,
       },
       { provide: DataEncryptionInterceptor, useClass: DataEncryptionInterceptor },
-      { provide: MetricsSink, useValue: metrics },
     ],
   }).compile();
 

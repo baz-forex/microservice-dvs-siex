@@ -4,7 +4,6 @@ import { Test } from '@nestjs/testing';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ProxyAuthGuard } from '@gs/proxy';
 import { EncryptionInterceptorV2, KeysService } from '@gs/crypto';
-import { MetricsSink } from '../src/common/metrics';
 import { CorporateKeysGuard } from '../src/common/corporate-keys.guard';
 import { DataEncryptionInterceptor } from '../src/common/data-encryption.interceptor';
 import {
@@ -118,7 +117,6 @@ async function createSwaggerApp() {
       { provide: REMOVE_RESTRICTIONS, useValue: {} },
       { provide: EXPORT_RESTRICTED_FIELDS, useValue: {} },
       { provide: RESTRICTED_FIELDS_XLSX, useValue: {} },
-      { provide: MetricsSink, useValue: {} },
       { provide: ProxyAuthGuard, useValue: {} },
       { provide: KeysService, useValue: {} },
       { provide: EncryptionInterceptorV2, useValue: {} },

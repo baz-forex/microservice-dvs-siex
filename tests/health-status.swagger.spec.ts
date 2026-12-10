@@ -7,8 +7,6 @@ import { VersioningType } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
 import { correlationMiddleware } from '../src/common/correlation';
-import { MetricsInterceptor } from '../src/common/metrics.interceptor';
-import { MetricsSink } from '../src/common/metrics';
 import { ResponseInterceptor } from '../src/common/response.interceptor';
 import { SerializerInterceptor } from '../src/common/serializer.interceptor';
 
@@ -71,7 +69,6 @@ async function createSwaggerApp() {
         })],
       }),
     ],
-    providers: [MetricsSink],
   }).compile();
 
   const app = moduleRef.createNestApplication();
@@ -83,7 +80,6 @@ async function createSwaggerApp() {
   });
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(
-    new MetricsInterceptor(moduleRef.get(MetricsSink)),
     new ResponseInterceptor(),
     new SerializerInterceptor(moduleRef.get(Reflector), moduleRef.get(ConfigService)),
   );
